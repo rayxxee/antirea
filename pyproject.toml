@@ -1,0 +1,9 @@
+[project]
+name = "antirea-arena"
+version = "0.1.0"
+description = "AntiREA red-vs-blue MCP evaluation harness and genetic optimizer"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests/arena"]
