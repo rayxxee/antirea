@@ -26,26 +26,11 @@
 using namespace llvm;
 using namespace mirage;
 
-/* ── Stubbed passes (Phases 4–5b) ─────────────────────────────────────────── */
+/* ── Stubbed passes (Phases 5–5b) ─────────────────────────────────────────── */
 /* EphemeralStrPass implemented in EphemeralStrPass.cpp */
 /* EnvCFFPass implemented in EnvCFFPass.cpp */
+/* PolyMBAPass implemented in PolyMBAPass.cpp */
 /* VolatileWipeVerifier implemented in VolatileWipeVerifier.cpp */
-
-/* ── Pass 3: PolyMBAPass ────────────────────────────────────────────────── */
-PreservedAnalyses PolyMBAPass::run(Function &F,
-                                    FunctionAnalysisManager &FAM)
-{
-    /* STUB — Phase 4 will implement:
-     *   1. Walk binary instructions (add, sub, and, or, xor)
-     *   2. Apply linear-MBA identity from config-driven basis set
-     *   3. Wrap with affine permutation a1^-1 · (a1 · E_MBA + a0) - a1^-1·a0
-     *   4. Inject opaque barrier: asm volatile("" : "+r"(s1))
-     *
-     * Basis rotation: loaded from MirageProfile, not hardcoded (§6 req).
-     */
-    (void)F; (void)FAM;
-    return PreservedAnalyses::all();
-}
 
 /* ── Pass 4: HoneypotPass ───────────────────────────────────────────────── */
 PreservedAnalyses HoneypotPass::run(Module &M,

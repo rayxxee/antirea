@@ -24,6 +24,7 @@ if(ANTIREA_BUILD_LLVM_PASS)
     AntiREAPass.cpp
     EphemeralStrPass.cpp
     EnvCFFPass.cpp
+    PolyMBAPass.cpp
     VolatileWipeVerifier.cpp
   )
 

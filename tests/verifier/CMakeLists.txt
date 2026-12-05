@@ -41,4 +41,17 @@ if(ANTIREA_BUILD_LLVM_PASS AND MIRAGE_PLATFORM STREQUAL "linux")
   set_tests_properties(phase3_pass2_env_cff PROPERTIES
     PASS_REGULAR_EXPRESSION "0 failed"
   )
+
+  add_test(
+    NAME phase4_pass3_poly_mba
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/test_pass3_poly_mba.sh"
+                 "${CMAKE_BINARY_DIR}/bin"
+                 "${CMAKE_BINARY_DIR}/lib"
+                 "${CMAKE_C_COMPILER}"
+                 "${ANTIREA_LLVM_DIS}"
+                 "${ANTIREA_LLVM_OPT}"
+  )
+  set_tests_properties(phase4_pass3_poly_mba PROPERTIES
+    PASS_REGULAR_EXPRESSION "0 failed"
+  )
 endif()
