@@ -63,11 +63,11 @@ if(ANTIREA_BUILD_LLVM_PASS)
 
   # Windows PE/COFF DLLs cannot leave LLVM symbols undefined at link time.
   if(WIN32)
-    if(TARGET LLVM)
+    if(LLVM_LINK_LLVM_DYLIB AND TARGET LLVM)
       target_link_libraries(AntiREAPass PRIVATE LLVM)
     else()
       llvm_map_components_to_libnames(_antirea_plugin_llvm_libs
-        Core Support Passes Analysis TransformUtils
+        Core Support Passes Analysis TransformUtils IRReader
       )
       target_link_libraries(AntiREAPass PRIVATE ${_antirea_plugin_llvm_libs})
     endif()

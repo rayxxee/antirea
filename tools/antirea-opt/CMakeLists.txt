@@ -23,12 +23,28 @@ target_include_directories(antirea-opt
     ${CMAKE_SOURCE_DIR}/lib/runtime/include
 )
 
+if(LLVM_LINK_LLVM_DYLIB AND TARGET LLVM)
+  set(_antirea_opt_llvm_libs LLVM)
+else()
+  llvm_map_components_to_libnames(_antirea_opt_llvm_libs
+    Core
+    BitReader
+    BitWriter
+    Passes
+    Support
+    Analysis
+    TransformUtils
+    IRReader
+  )
+endif()
+
 target_link_libraries(antirea-opt
   PRIVATE
     AntiREAPassCore
     mirage_profile
     mirage_runtime
     nlohmann_json
+    ${_antirea_opt_llvm_libs}
 )
 
 set_target_properties(antirea-opt PROPERTIES
