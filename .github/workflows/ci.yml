@@ -1,0 +1,77 @@
+name: AntiREA CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM 20 toolchain and test deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            llvm-20 llvm-20-dev clang-20 lld-20 \
+            cmake ninja-build build-essential python3-pytest
+
+      - name: Configure and build
+        run: |
+          cmake -G Ninja -B build-linux \
+            -DCMAKE_C_COMPILER=clang-20 \
+            -DCMAKE_CXX_COMPILER=clang++-20 \
+            -DLLVM_DIR=/usr/lib/llvm-20/lib/cmake/llvm
+          cmake --build build-linux
+
+      - name: Verify runtime has zero libc imports
+        run: |
+          UNDEF="$(nm -u build-linux/lib/libmirage_runtime.a | awk '$1=="U" && $2 !~ /^mirage_/ {print $2}')"
+          if [ -n "$UNDEF" ]; then
+            echo "Unexpected external symbols in libmirage_runtime.a: $UNDEF"
+            exit 1
+          fi
+
+      - name: Run CTest (unit, pass verifiers, O3 survival, integration)
+        run: ctest --test-dir build-linux --output-on-failure
+
+      - name: Run antirea-arena pytest suite
+        run: pytest tests/arena -v
+
+  windows-x86_64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-llvm
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pytest
+
+      - name: Configure and build
+        run: |
+          cmake -G Ninja -B build-win \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DANTIREA_BUILD_LLVM_PASS=ON
+          cmake --build build-win
+
+      - name: Run CTest
+        run: ctest --test-dir build-win --output-on-failure
+
+      - name: Run antirea-arena pytest suite
+        run: pytest tests/arena -v
