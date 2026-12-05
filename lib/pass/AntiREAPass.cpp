@@ -26,20 +26,9 @@
 using namespace llvm;
 using namespace mirage;
 
-/* ── Pass 1: EphemeralStrPass ───────────────────────────────────────────── */
-PreservedAnalyses EphemeralStrPass::run(Function &F,
-                                         FunctionAnalysisManager &FAM)
-{
-    /* STUB — Phase 2 will implement:
-     *   1. Collect all GlobalVariable string literals used in F
-     *   2. Per-string: generate random 64-bit seed K_S
-     *   3. Encrypt with mirage_chacha20(K_S XOR E_clean) → store in .rodata
-     *   4. Before each use site: alloca [L x i8], inject decrypt loop
-     *   5. On every return/unwind edge: inject llvm.memset isVolatile=true
-     */
-    (void)F; (void)FAM;
-    return PreservedAnalyses::all();
-}
+/* ── Stubbed passes (Phases 3–5b) ─────────────────────────────────────────── */
+/* EphemeralStrPass implemented in EphemeralStrPass.cpp */
+/* VolatileWipeVerifier implemented in VolatileWipeVerifier.cpp */
 
 /* ── Pass 2: EnvCFFPass ─────────────────────────────────────────────────── */
 PreservedAnalyses EnvCFFPass::run(Function &F,
@@ -100,19 +89,6 @@ PreservedAnalyses DynamicBarrierPass::run(Function &F,
     return PreservedAnalyses::all();
 }
 
-/* ── VolatileWipeVerifier ────────────────────────────────────────────────── */
-PreservedAnalyses VolatileWipeVerifier::run(Module &M,
-                                             ModuleAnalysisManager &MAM)
-{
-    /* Phase 0: no injected wipes yet → nothing to verify.
-     * Phase 2: will scan all memset calls tagged with mirage metadata;
-     *          emit error and return PreservedAnalyses::none() if any
-     *          lack isVolatile=true.
-     */
-    (void)M; (void)MAM;
-    return PreservedAnalyses::all();
-}
-
 /* ── Pass registration ───────────────────────────────────────────────────── */
 void mirage::registerAntiREAPasses(PassBuilder &PB)
 {
@@ -134,25 +110,24 @@ void mirage::registerAntiREAPasses(PassBuilder &PB)
             FunctionPassManager FPM;
 
             if (profile.pass1_ephemeral_str)
-                FPM.addPass(EphemeralStrPass());
+                FPM.addPass(EphemeralStrPass(profile));
 
             if (profile.pass2_env_cff)
-                FPM.addPass(EnvCFFPass());
+                FPM.addPass(EnvCFFPass(profile));
 
             if (profile.pass3_poly_mba)
-                FPM.addPass(PolyMBAPass());
+                FPM.addPass(PolyMBAPass(profile));
 
             if (profile.pass5_dynamic_barrier)
-                FPM.addPass(DynamicBarrierPass());
+                FPM.addPass(DynamicBarrierPass(profile));
 
             MPM.addPass(createModuleToFunctionPassAdaptor(std::move(FPM)));
 
             if (profile.pass4_honeypot)
-                MPM.addPass(HoneypotPass());
+                MPM.addPass(HoneypotPass(profile));
 
-            /* Verifier always runs last — cannot be disabled.
-             * Phase 2: MPM.addPass(VolatileWipeVerifier());
-             * Phase 0: no injected wipes exist yet — verifier is a no-op. */
+            /* Verifier always runs last — cannot be disabled. */
+            MPM.addPass(VolatileWipeVerifier());
         }
     );
 }

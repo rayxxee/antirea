@@ -156,8 +156,11 @@ int antireaOptMain(int argc, char **argv)
     mirage::registerAntiREAPasses(PB);
 
     if (VerifyOnly) {
-        /* Phase 0: verifier is a no-op — real check wired in Phase 2. */
-        llvm::outs() << "antirea-opt: --verify-only: verifier stub (Phase 0 — no injected wipes yet)\n";
+        if (!mirage::verifyVolatileWipes(*M, llvm::errs())) {
+            WithColor::error() << "volatile wipe verification failed\n";
+            return 1;
+        }
+        llvm::outs() << "antirea-opt: --verify-only passed\n";
         return 0;
     }
 

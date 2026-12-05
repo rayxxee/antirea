@@ -22,6 +22,8 @@ target_link_libraries(mirage_profile
 if(ANTIREA_BUILD_LLVM_PASS)
   add_library(AntiREAPassCore STATIC
     AntiREAPass.cpp
+    EphemeralStrPass.cpp
+    VolatileWipeVerifier.cpp
   )
 
   set_target_properties(AntiREAPassCore PROPERTIES
