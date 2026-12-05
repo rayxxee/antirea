@@ -26,39 +26,9 @@
 using namespace llvm;
 using namespace mirage;
 
-/* ── Stubbed passes (Phases 5–5b) ─────────────────────────────────────────── */
-/* EphemeralStrPass implemented in EphemeralStrPass.cpp */
-/* EnvCFFPass implemented in EnvCFFPass.cpp */
-/* PolyMBAPass implemented in PolyMBAPass.cpp */
-/* VolatileWipeVerifier implemented in VolatileWipeVerifier.cpp */
-
-/* ── Pass 4: HoneypotPass ───────────────────────────────────────────────── */
-PreservedAnalyses HoneypotPass::run(Module &M,
-                                     ModuleAnalysisManager &MAM)
-{
-    /* STUB — Phase 5 will implement:
-     *   4a: Clone protected function → decoy symbol (high-signal name)
-     *       Embed fake secret behind 4-round Feistel or RC4
-     *   4b: (if profile.honeypot.decompiler_strings == true)
-     *       Inject dead-code annotation strings
-     *
-     * 4b is tier-2/disposable per §6.3 — no dependency from Pass 1/2.
-     */
-    (void)M; (void)MAM;
-    return PreservedAnalyses::all();
-}
-
-/* ── Pass 5: DynamicBarrierPass ─────────────────────────────────────────── */
-PreservedAnalyses DynamicBarrierPass::run(Function &F,
-                                           FunctionAnalysisManager &FAM)
-{
-    /* STUB — Phase 5b will implement:
-     *   Step-cadence heuristic + Sensor D at mid-function points
-     *   Same branchless decoy routing as Pass 2 but triggered mid-function
-     */
-    (void)F; (void)FAM;
-    return PreservedAnalyses::all();
-}
+/* ── All 5 passes & verifier implemented in separate translation units ───── */
+/* EphemeralStrPass.cpp, EnvCFFPass.cpp, PolyMBAPass.cpp,
+ * HoneypotPass.cpp, DynamicBarrierPass.cpp, VolatileWipeVerifier.cpp */
 
 /* ── Pass registration ───────────────────────────────────────────────────── */
 void mirage::registerAntiREAPasses(PassBuilder &PB)

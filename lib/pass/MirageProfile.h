@@ -54,6 +54,8 @@ struct SensorDConfig {
 struct HoneypotConfig {
     bool enabled             = true;
     bool decompiler_strings  = false; /* tier-2: off by default (§6.3) */
+    uint64_t cipher_seed     = 0x1337C0DECAFEBABEULL;
+    std::vector<std::string> decompiler_strings_payloads;
     /* shelf_life tag: "disposable" for 4b, "structural" for 4a */
     /* Used by antirea-arena to selectively re-evolve payloads */
 };

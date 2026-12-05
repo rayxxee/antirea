@@ -4,7 +4,7 @@
 # implementations behind the common include/mirage/runtime.h interface.
 
 set(RUNTIME_COMMON_SOURCES
-  env_poll.c   # combined poll + prologue check + Sensor D stubs
+  env_poll.c   # combined poll + prologue check
   hash.c       # FNV-1a and CRC32 primitives
   crypto.c     # RFC 7539 ChaCha20 + SplitMix64 XOR stream
 )
@@ -13,12 +13,14 @@ set(RUNTIME_LINUX_SOURCES
   linux/sensor_a_tracer.c
   linux/sensor_b_hook_scan.c
   linux/sensor_c_self_checksum.c
+  linux/sensor_d_timing.c
 )
 
 set(RUNTIME_WINDOWS_SOURCES
   windows/sensor_a_tracer.c
   windows/sensor_b_hook_scan.c
   windows/sensor_c_self_checksum.c
+  windows/sensor_d_timing.c
 )
 
 if(MIRAGE_PLATFORM STREQUAL "linux")

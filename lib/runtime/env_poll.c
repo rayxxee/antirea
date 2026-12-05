@@ -46,17 +46,3 @@ uint32_t mirage_check_prologue(const void *fn_addr)
     }
     return 0u;
 }
-
-/* ── Sensor D stubs (implemented in Phase 5b) ─────────────────────────────── */
-uint32_t mirage_sensor_d_timing(uint64_t calibration_cycles_max)
-{
-    (void)calibration_cycles_max;
-    return 0u;
-}
-
-void mirage_sensor_d_calibrate(uint64_t *out_cycles_max)
-{
-    if (out_cycles_max) {
-        *out_cycles_max = 1000u;
-    }
-}

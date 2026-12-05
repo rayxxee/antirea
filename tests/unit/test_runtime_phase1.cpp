@@ -184,15 +184,26 @@ int main()
 
     /* ── 6. mirage_env_poll_out matches mirage_env_poll ── */
     {
-        MirageEnvStatus a = mirage_env_poll(0xCAFEBABEu, 1000u);
+        MirageEnvStatus a = mirage_env_poll(0xCAFEBABEu, 10000u);
         MirageEnvStatus b = {};
-        mirage_env_poll_out(0xCAFEBABEu, 1000u, &b);
+        mirage_env_poll_out(0xCAFEBABEu, 10000u, &b);
         EXPECT_EQ(a.s1, b.s1);
         EXPECT_EQ(a.s2, b.s2);
         EXPECT_EQ(a.s3, b.s3);
         EXPECT_EQ(a.s4, b.s4);
         EXPECT_EQ(b.s1, 0u);
         EXPECT_EQ(b.s2, 0x9E3779B9u);
+    }
+
+    /* ── 7. Sensor D calibration and timing anomaly threshold ── */
+    {
+        uint64_t cal_max = 0;
+        mirage_sensor_d_calibrate(&cal_max);
+        EXPECT_TRUE(cal_max >= 300ULL);
+        /* Within calibrated bare-metal range -> 0 */
+        EXPECT_EQ(mirage_sensor_d_timing(cal_max * 2ULL), 0u);
+        /* Impossibly tight 1-cycle threshold -> detects timing > threshold */
+        EXPECT_NE(mirage_sensor_d_timing(1ULL), 0u);
     }
 
     std::printf("\n%d passed, %d failed\n", g_passed, g_failed);

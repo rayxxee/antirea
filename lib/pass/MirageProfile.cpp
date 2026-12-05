@@ -108,6 +108,16 @@ MirageProfile MirageProfile::loadOrDefault(const char *json_path)
         const auto &hp = j["honeypot"];
         p.honeypot.enabled            = jget<bool>(hp, "enabled",            p.honeypot.enabled);
         p.honeypot.decompiler_strings = jget<bool>(hp, "decompiler_strings", p.honeypot.decompiler_strings);
+        p.honeypot.cipher_seed        = jget<uint64_t>(hp, "cipher_seed",    p.honeypot.cipher_seed);
+        if (hp.contains("decompiler_strings_payloads") &&
+            hp["decompiler_strings_payloads"].is_array()) {
+            p.honeypot.decompiler_strings_payloads.clear();
+            for (const auto &item : hp["decompiler_strings_payloads"]) {
+                if (item.is_string()) {
+                    p.honeypot.decompiler_strings_payloads.push_back(item.get<std::string>());
+                }
+            }
+        }
     }
 
     p.mba.a1_inv = modinv64(p.mba.a1);
@@ -141,6 +151,8 @@ std::string MirageProfile::toJSON() const
     j["honeypot"] = {
         {"enabled",            honeypot.enabled},
         {"decompiler_strings", honeypot.decompiler_strings},
+        {"cipher_seed",        honeypot.cipher_seed},
+        {"decompiler_strings_payloads", honeypot.decompiler_strings_payloads},
         {"_shelf_life_4b",     "disposable"}  /* §6.3 tag — informational */
     };
 
