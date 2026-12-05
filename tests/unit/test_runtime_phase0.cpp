@@ -90,13 +90,14 @@ int main()
     const uint8_t digits[] = { '1','2','3','4','5','6','7','8','9' };
     EXPECT_EQ(mirage_crc32(digits, 9, 0u), 0xCBF43926u);
 
-    /* ── XOR stream stub: verify it XORs with low byte of seed ── */
-    const uint8_t input[] = { 0xAA, 0xBB, 0xCC };
-    uint8_t output[3] = {};
-    mirage_xor_stream(0x0000000000000042ULL, input, output, 3);
-    EXPECT_EQ(output[0], (uint8_t)(0xAA ^ 0x42));
-    EXPECT_EQ(output[1], (uint8_t)(0xBB ^ 0x42));
-    EXPECT_EQ(output[2], (uint8_t)(0xCC ^ 0x42));
+    /* ── XOR stream: verify deterministic encryption & round-trip decryption ── */
+    const uint8_t input[] = { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22, 0x33 };
+    uint8_t cipher[9] = {};
+    uint8_t plain[9] = {};
+    mirage_xor_stream(0x0000000000000042ULL, input, cipher, 9);
+    mirage_xor_stream(0x0000000000000042ULL, cipher, plain, 9);
+    EXPECT_EQ(std::memcmp(input, plain, 9), 0);
+    EXPECT_NE(std::memcmp(input, cipher, 9), 0);
 
     /* ── Sensor D calibrate stub ── */
     uint64_t max_cycles = 0;

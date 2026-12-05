@@ -4,7 +4,9 @@
 # implementations behind the common include/mirage/runtime.h interface.
 
 set(RUNTIME_COMMON_SOURCES
-  env_poll.c   # combined poll + Sensor D stub + ChaCha20/XOR stubs
+  env_poll.c   # combined poll + prologue check + Sensor D stubs
+  hash.c       # FNV-1a and CRC32 primitives
+  crypto.c     # RFC 7539 ChaCha20 + SplitMix64 XOR stream
 )
 
 set(RUNTIME_LINUX_SOURCES

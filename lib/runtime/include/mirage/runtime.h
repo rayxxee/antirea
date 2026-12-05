@@ -74,6 +74,20 @@ uint32_t mirage_sensor_d_timing(uint64_t calibration_cycles_max);
 MirageEnvStatus mirage_env_poll(uint32_t sensor_c_golden,
                                  uint64_t sensor_d_cycles_max);
 
+/**
+ * ABI-safe pointer-out variant of mirage_env_poll for IR pass codegen
+ * across SysV AMD64 and Windows x64 calling conventions.
+ */
+void mirage_env_poll_out(uint32_t sensor_c_golden,
+                         uint64_t sensor_d_cycles_max,
+                         MirageEnvStatus *out);
+
+/**
+ * Check a function prologue for software breakpoints (0xCC) or inline hook
+ * trampolines (0xE9 rel-jmp, 0xFF 0x25 indirect jmp). Returns 0 if clean.
+ */
+uint32_t mirage_check_prologue(const void *fn_addr);
+
 /* ── Crypto primitives ────────────────────────────────────────────────────── */
 
 /**
