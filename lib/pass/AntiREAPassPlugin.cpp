@@ -9,7 +9,11 @@
 #include "AntiREAPass.h"
 #include "llvm/Config/llvm-config.h"
 #include "llvm/Passes/PassBuilder.h"
+#if defined(__has_include) && __has_include("llvm/Plugins/PassPlugin.h")
+#include "llvm/Plugins/PassPlugin.h"
+#else
 #include "llvm/Passes/PassPlugin.h"
+#endif
 
 #ifdef _WIN32
 #define ANTIREA_PLUGIN_EXPORT __declspec(dllexport)
