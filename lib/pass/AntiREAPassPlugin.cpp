@@ -11,7 +11,13 @@
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Passes/PassPlugin.h"
 
-extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo
+#ifdef _WIN32
+#define ANTIREA_PLUGIN_EXPORT __declspec(dllexport)
+#else
+#define ANTIREA_PLUGIN_EXPORT LLVM_ATTRIBUTE_WEAK
+#endif
+
+extern "C" ANTIREA_PLUGIN_EXPORT ::llvm::PassPluginLibraryInfo
 llvmGetPassPluginInfo()
 {
     return {

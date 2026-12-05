@@ -61,7 +61,20 @@ if(ANTIREA_BUILD_LLVM_PASS)
       mirage_profile
   )
 
+  # Windows PE/COFF DLLs cannot leave LLVM symbols undefined at link time.
+  if(WIN32)
+    if(TARGET LLVM)
+      target_link_libraries(AntiREAPass PRIVATE LLVM)
+    else()
+      llvm_map_components_to_libnames(_antirea_plugin_llvm_libs
+        Core Support Passes Analysis TransformUtils
+      )
+      target_link_libraries(AntiREAPass PRIVATE ${_antirea_plugin_llvm_libs})
+    endif()
+  endif()
+
   set_target_properties(AntiREAPass PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
   )
 endif()

@@ -12,6 +12,7 @@
 #include "AntiREAPass.h"
 
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/Config/llvm-config.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
@@ -63,8 +64,13 @@ PreservedAnalyses DynamicBarrierPass::run(Function &F,
     Type *I32Ty = Type::getInt32Ty(Ctx);
     Type *I64Ty = Type::getInt64Ty(Ctx);
 
+#if LLVM_VERSION_MAJOR >= 20
     Function *ReadCycleFn = Intrinsic::getOrInsertDeclaration(
         M, Intrinsic::readcyclecounter);
+#else
+    Function *ReadCycleFn = Intrinsic::getDeclaration(
+        M, Intrinsic::readcyclecounter);
+#endif
     FunctionCallee SensorDFn = M->getOrInsertFunction(
         "mirage_sensor_d_timing", FunctionType::get(I32Ty, {I64Ty}, false));
     FunctionCallee SensorAFn = M->getOrInsertFunction(

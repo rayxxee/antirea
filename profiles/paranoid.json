@@ -12,8 +12,8 @@
 
   "sensor_d": {
     "enabled":    true,
-    "cycles_max": 400,
-    "_comment": "Tight bare-metal threshold. Run mirage_sensor_d_calibrate() to tune for your hardware."
+    "cycles_max": 1000,
+    "_comment": "Safe bare-metal/CI threshold (calibrated ~450; QEMU/Unicorn DBT >1000-5000+). Run mirage_sensor_d_calibrate() to tune for your hardware."
   },
 
   "mba": {
