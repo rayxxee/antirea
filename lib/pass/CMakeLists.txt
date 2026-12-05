@@ -23,6 +23,7 @@ if(ANTIREA_BUILD_LLVM_PASS)
   add_library(AntiREAPassCore STATIC
     AntiREAPass.cpp
     EphemeralStrPass.cpp
+    EnvCFFPass.cpp
     VolatileWipeVerifier.cpp
   )
 

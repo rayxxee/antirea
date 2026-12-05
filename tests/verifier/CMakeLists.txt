@@ -16,6 +16,9 @@ set_tests_properties(phase0_profile_schema PROPERTIES
 )
 
 if(ANTIREA_BUILD_LLVM_PASS AND MIRAGE_PLATFORM STREQUAL "linux")
+  find_program(ANTIREA_LLVM_DIS NAMES "llvm-dis-${LLVM_VERSION_MAJOR}" llvm-dis HINTS "${LLVM_TOOLS_BINARY_DIR}")
+  find_program(ANTIREA_LLVM_OPT NAMES "opt-${LLVM_VERSION_MAJOR}" opt HINTS "${LLVM_TOOLS_BINARY_DIR}")
+
   add_test(
     NAME phase2_pass1_ephemeral
     COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/test_pass1_ephemeral.sh"
@@ -24,6 +27,18 @@ if(ANTIREA_BUILD_LLVM_PASS AND MIRAGE_PLATFORM STREQUAL "linux")
                  "${CMAKE_C_COMPILER}"
   )
   set_tests_properties(phase2_pass1_ephemeral PROPERTIES
+    PASS_REGULAR_EXPRESSION "0 failed"
+  )
+
+  add_test(
+    NAME phase3_pass2_env_cff
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/test_pass2_env_cff.sh"
+                 "${CMAKE_BINARY_DIR}/bin"
+                 "${CMAKE_BINARY_DIR}/lib"
+                 "${CMAKE_C_COMPILER}"
+                 "${ANTIREA_LLVM_DIS}"
+  )
+  set_tests_properties(phase3_pass2_env_cff PROPERTIES
     PASS_REGULAR_EXPRESSION "0 failed"
   )
 endif()

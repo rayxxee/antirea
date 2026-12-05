@@ -26,24 +26,10 @@
 using namespace llvm;
 using namespace mirage;
 
-/* ── Stubbed passes (Phases 3–5b) ─────────────────────────────────────────── */
+/* ── Stubbed passes (Phases 4–5b) ─────────────────────────────────────────── */
 /* EphemeralStrPass implemented in EphemeralStrPass.cpp */
+/* EnvCFFPass implemented in EnvCFFPass.cpp */
 /* VolatileWipeVerifier implemented in VolatileWipeVerifier.cpp */
-
-/* ── Pass 2: EnvCFFPass ─────────────────────────────────────────────────── */
-PreservedAnalyses EnvCFFPass::run(Function &F,
-                                   FunctionAnalysisManager &FAM)
-{
-    /* STUB — Phase 3 will implement:
-     *   1. Build dispatcher switch over basic blocks
-     *   2. For each B_i → B_real edge, synthesize B_decoy
-     *   3. Compute: state_next = ID(B_real) XOR (sext(Δ_tamper) AND mask)
-     *   4. Inject mirage_env_poll() call; use s1, s2 for Δ_tamper
-     *   5. B_decoy must feed a downstream computation (not a dead end)
-     */
-    (void)F; (void)FAM;
-    return PreservedAnalyses::all();
-}
 
 /* ── Pass 3: PolyMBAPass ────────────────────────────────────────────────── */
 PreservedAnalyses PolyMBAPass::run(Function &F,
