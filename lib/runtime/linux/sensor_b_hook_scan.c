@@ -2,7 +2,7 @@
  * sensor_b_hook_scan.c — Linux x86_64 implementation of Sensor B
  *
  * Detects hook/instrumentation artifacts by:
- *   1. Scanning thread names via /proc/self/task/*/comm for known
+ *   1. Scanning thread names via /proc/self/task/<tid>/comm for known
  *      instrumentation strings ("frida", "gum-js-loop", "linjector")
  *   2. Scanning /proc/self/maps for known library names
  *   3. Checking first bytes of hot libc functions for 0xCC (int3) or

@@ -2,7 +2,7 @@ add_executable(test_profile_schema test_profile_schema.cpp)
 
 target_link_libraries(test_profile_schema
   PRIVATE
-    AntiREAPass   # contains MirageProfile
+    mirage_profile
     nlohmann_json
 )
 

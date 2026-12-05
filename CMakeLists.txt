@@ -5,20 +5,24 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(ANTIREA_BUILD_LLVM_PASS "Build LLVM pass plugin and antirea-opt" ON)
+
 # ── LLVM discovery ────────────────────────────────────────────────────────────
-find_package(LLVM REQUIRED CONFIG)
-message(STATUS "AntiREA: found LLVM ${LLVM_PACKAGE_VERSION} at ${LLVM_DIR}")
-message(STATUS "AntiREA: LLVM include dirs: ${LLVM_INCLUDE_DIRS}")
+if(ANTIREA_BUILD_LLVM_PASS)
+  find_package(LLVM REQUIRED CONFIG)
+  message(STATUS "AntiREA: found LLVM ${LLVM_PACKAGE_VERSION} at ${LLVM_DIR}")
+  message(STATUS "AntiREA: LLVM include dirs: ${LLVM_INCLUDE_DIRS}")
 
-if(LLVM_PACKAGE_VERSION VERSION_LESS "19.0")
-  message(FATAL_ERROR "AntiREA requires LLVM >= 19. Found: ${LLVM_PACKAGE_VERSION}")
+  if(LLVM_PACKAGE_VERSION VERSION_LESS "19.0")
+    message(FATAL_ERROR "AntiREA requires LLVM >= 19. Found: ${LLVM_PACKAGE_VERSION}")
+  endif()
+
+  list(APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}")
+  include(AddLLVM)
+
+  add_definitions(${LLVM_DEFINITIONS})
+  include_directories(${LLVM_INCLUDE_DIRS})
 endif()
-
-list(APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}")
-include(AddLLVM)
-
-add_definitions(${LLVM_DEFINITIONS})
-include_directories(${LLVM_INCLUDE_DIRS})
 
 # ── Platform detection ────────────────────────────────────────────────────────
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -45,14 +49,18 @@ target_include_directories(nlohmann_json INTERFACE
 
 # ── Subprojects ────────────────────────────────────────────────────────────────
 add_subdirectory(lib/runtime)         # libmirage_runtime
-add_subdirectory(lib/pass)            # libAntiREAPass
-add_subdirectory(tools/antirea-opt)   # antirea-opt CLI
+add_subdirectory(lib/pass)            # mirage_profile + libAntiREAPass
+if(ANTIREA_BUILD_LLVM_PASS)
+  add_subdirectory(tools/antirea-opt) # antirea-opt CLI
+endif()
 
 # ── Tests ──────────────────────────────────────────────────────────────────────
 enable_testing()
 add_subdirectory(tests)
 
 # ── Install rules ──────────────────────────────────────────────────────────────
-install(TARGETS antirea-opt DESTINATION bin)
-install(TARGETS AntiREAPass DESTINATION lib)
 install(TARGETS mirage_runtime DESTINATION lib)
+if(ANTIREA_BUILD_LLVM_PASS)
+  install(TARGETS antirea-opt DESTINATION bin)
+  install(TARGETS AntiREAPass DESTINATION lib)
+endif()

@@ -25,11 +25,13 @@ target_include_directories(antirea-opt
 
 target_link_libraries(antirea-opt
   PRIVATE
-    AntiREAPass
+    AntiREAPassCore
+    mirage_profile
     mirage_runtime
     nlohmann_json
 )
 
 set_target_properties(antirea-opt PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+  EXCLUDE_FROM_ALL FALSE
 )

@@ -2,29 +2,29 @@
  * AntiREAOptCLI.cpp — antirea-opt CLI implementation
  *
  * Orchestrates:
- *   1. Arg parsing (LLVM CommandLine + custom --profile / --dump-profile)
- *   2. Load input .bc → LLVMContext + Module
- *   3. Set ANTIREA_PROFILE env var so the pass plugin sees the profile
+ *   1. Arg parsing (LLVM CommandLine + --profile / --dump-profile / -S)
+ *   2. Load input .bc or .ll -> LLVMContext + Module
+ *   3. Set ANTIREA_PROFILE env var so the pass pipeline sees the profile
  *   4. Build PassManager with AntiREA passes registered
  *   5. Run pipeline
- *   6. Write output .bc
+ *   6. Write output .bc (or .ll if -S)
  */
 
 #include "AntiREAOptCLI.h"
 #include "../../lib/pass/AntiREAPass.h"
 #include "../../lib/pass/MirageProfile.h"
 
-#include "llvm/Bitcode/BitcodeReader.h"
 #include "llvm/Bitcode/BitcodeWriter.h"
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/Verifier.h"
+#include "llvm/IRReader/IRReader.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/InitLLVM.h"
-#include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/SourceMgr.h"
 #include "llvm/Support/ToolOutputFile.h"
 #include "llvm/Support/WithColor.h"
 #include "llvm/Support/raw_ostream.h"
@@ -35,12 +35,27 @@
 
 using namespace llvm;
 
+namespace {
+enum class CliOptLevel { O0, O1, O2, O3 };
+
+static OptimizationLevel toLLVMOptLevel(CliOptLevel lvl)
+{
+    switch (lvl) {
+    case CliOptLevel::O0: return OptimizationLevel::O0;
+    case CliOptLevel::O1: return OptimizationLevel::O1;
+    case CliOptLevel::O2: return OptimizationLevel::O2;
+    case CliOptLevel::O3: return OptimizationLevel::O3;
+    }
+    return OptimizationLevel::O2;
+}
+} // namespace
+
 /* ── CLI option declarations ─────────────────────────────────────────────── */
 static cl::opt<std::string> InputFile(
-    cl::Positional, cl::desc("<input.bc>"), cl::Required);
+    cl::Positional, cl::desc("<input.bc|input.ll>"), cl::Optional, cl::init(""));
 
 static cl::opt<std::string> OutputFile(
-    "o", cl::desc("Output bitcode file"), cl::value_desc("output.bc"),
+    "o", cl::desc("Output bitcode/IR file"), cl::value_desc("output.bc"),
     cl::init("-"));
 
 static cl::opt<std::string> ProfilePath(
@@ -56,15 +71,19 @@ static cl::opt<bool> VerifyOnly(
     cl::desc("Run volatile-wipe verifier only, no output (for CI checks)"),
     cl::init(false));
 
-static cl::opt<OptimizationLevel> OptLevel(
+static cl::opt<bool> EmitAssembly(
+    "S", cl::desc("Write output as LLVM assembly (.ll) instead of bitcode"),
+    cl::init(false));
+
+static cl::opt<CliOptLevel> OptLevel(
     cl::desc("Optimization level:"),
     cl::values(
-        clEnumValN(OptimizationLevel::O0, "O0", "No optimization"),
-        clEnumValN(OptimizationLevel::O1, "O1", "Some optimization"),
-        clEnumValN(OptimizationLevel::O2, "O2", "More optimization"),
-        clEnumValN(OptimizationLevel::O3, "O3", "Maximum optimization")
+        clEnumValN(CliOptLevel::O0, "O0", "No optimization"),
+        clEnumValN(CliOptLevel::O1, "O1", "Some optimization"),
+        clEnumValN(CliOptLevel::O2, "O2", "More optimization"),
+        clEnumValN(CliOptLevel::O3, "O3", "Maximum optimization")
     ),
-    cl::init(OptimizationLevel::O2));
+    cl::init(CliOptLevel::O2));
 
 static cl::opt<bool> NoVerifyIR(
     "no-verify", cl::desc("Skip IR verification passes"), cl::init(false));
@@ -88,6 +107,11 @@ int antireaOptMain(int argc, char **argv)
         return 0;
     }
 
+    if (InputFile.empty()) {
+        WithColor::error() << "missing <input.bc|input.ll> positional argument\n";
+        return 1;
+    }
+
     /* Propagate profile path to pass plugin via environment */
     if (!ProfilePath.empty()) {
 #if defined(_WIN32)
@@ -97,22 +121,14 @@ int antireaOptMain(int argc, char **argv)
 #endif
     }
 
-    /* ── Read input bitcode ── */
+    /* ── Read input bitcode or textual IR ── */
     LLVMContext Ctx;
-    auto BufOrErr = MemoryBuffer::getFile(InputFile);
-    if (auto EC = BufOrErr.getError()) {
-        WithColor::error() << "cannot open '" << InputFile << "': "
-                           << EC.message() << "\n";
+    SMDiagnostic Err;
+    std::unique_ptr<Module> M = parseIRFile(InputFile, Err, Ctx);
+    if (!M) {
+        Err.print(argv[0], llvm::errs());
         return 1;
     }
-
-    auto ModOrErr = parseBitcodeFile(BufOrErr->get()->getMemBufferRef(), Ctx);
-    if (auto Err = ModOrErr.takeError()) {
-        WithColor::error() << "cannot parse bitcode: ";
-        logAllUnhandledErrors(std::move(Err), llvm::errs(), "");
-        return 1;
-    }
-    std::unique_ptr<Module> M = std::move(ModOrErr.get());
 
     /* ── Verify input IR ── */
     if (!NoVerifyIR) {
@@ -139,19 +155,19 @@ int antireaOptMain(int argc, char **argv)
     /* Register AntiREA passes at OptimizerLastEPCallback */
     mirage::registerAntiREAPasses(PB);
 
-    ModulePassManager MPM;
     if (VerifyOnly) {
-        /* Only run the verifier, not the full pipeline.
-         * Phase 0: verifier is a no-op — add the real pass in Phase 2.
-         * MPM.addPass(mirage::VolatileWipeVerifier());
-         */
+        /* Phase 0: verifier is a no-op — real check wired in Phase 2. */
         llvm::outs() << "antirea-opt: --verify-only: verifier stub (Phase 0 — no injected wipes yet)\n";
         return 0;
     }
 
-    /* Build pipeline: LLVM standard optimization + AntiREA passes appended
-     * via the OptimizerLastEPCallback registered above */
-    MPM = PB.buildPerModuleDefaultPipeline(OptLevel);
+    OptimizationLevel Lvl = toLLVMOptLevel(OptLevel);
+    ModulePassManager MPM;
+    if (Lvl == OptimizationLevel::O0) {
+        MPM = PB.buildO0DefaultPipeline(OptimizationLevel::O0);
+    } else {
+        MPM = PB.buildPerModuleDefaultPipeline(Lvl);
+    }
 
     MPM.run(*M, MAM);
 
@@ -163,12 +179,7 @@ int antireaOptMain(int argc, char **argv)
         }
     }
 
-    if (VerifyOnly) {
-        llvm::outs() << "antirea-opt: verifier passed\n";
-        return 0;
-    }
-
-    /* ── Write output bitcode ── */
+    /* ── Write output bitcode or IR ── */
     std::error_code EC;
     std::unique_ptr<ToolOutputFile> Out =
         std::make_unique<ToolOutputFile>(OutputFile, EC, sys::fs::OF_None);
@@ -178,10 +189,16 @@ int antireaOptMain(int argc, char **argv)
         return 1;
     }
 
-    WriteBitcodeToFile(*M, Out->os());
+    if (EmitAssembly) {
+        M->print(Out->os(), nullptr);
+    } else {
+        WriteBitcodeToFile(*M, Out->os());
+    }
     Out->keep();
 
-    llvm::outs() << "antirea-opt: wrote protected bitcode to " << OutputFile << "\n";
+    llvm::outs() << "antirea-opt: wrote protected "
+                 << (EmitAssembly ? "IR" : "bitcode")
+                 << " to " << OutputFile << "\n";
     return 0;
 }
 

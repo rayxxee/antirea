@@ -16,20 +16,14 @@ using json = nlohmann::json;
 
 namespace mirage {
 
-/* ── Modular inverse mod 2^64 (extended binary GCD) ─────────────────────── */
+/* ── Modular inverse mod 2^64 (Newton-Hensel iteration) ──────────────────── */
 uint64_t MirageProfile::modinv64(uint64_t a)
 {
     /* a must be odd (gcd(a, 2^64) = 1). Verify in loadOrDefault. */
-    uint64_t x = 1;
-    for (int i = 0; i < 63; i++) {
-        x *= x * a; /* Newton's method: x ← x*(2 - a*x) mod 2^64 */
-        /* Actually use: x = x * (2 - a * x) */
-    }
-    /* Proper Newton iteration for mod-2^64 inverse */
-    /* Seed: x = a (works for a ≡ 1 mod 2, i.e. a odd) */
-    x = a;
+    /* Seed: x = a (works for a ≡ 1 mod 2, i.e. a odd, since a^2 ≡ 1 mod 4) */
+    uint64_t x = a;
     for (int i = 0; i < 6; i++) {       /* 6 iterations sufficient for 64-bit */
-        x = x * (2 - a * x);
+        x = x * (2ULL - a * x);
     }
     return x;
 }

@@ -16,9 +16,12 @@
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/PassManager.h"
+#include "llvm/Config/llvm-config.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Passes/PassPlugin.h"
 #include "llvm/Support/raw_ostream.h"
+
+#include <cstdlib>
 
 using namespace llvm;
 using namespace mirage;
@@ -119,7 +122,15 @@ void mirage::registerAntiREAPasses(PassBuilder &PB)
     MirageProfile profile = MirageProfile::loadOrDefault(profile_env);
 
     PB.registerOptimizerLastEPCallback(
+#if LLVM_VERSION_MAJOR >= 20
+        [profile](ModulePassManager &MPM, OptimizationLevel OL,
+                  ThinOrFullLTOPhase Phase) {
+            (void)OL;
+            (void)Phase;
+#else
         [profile](ModulePassManager &MPM, OptimizationLevel OL) {
+            (void)OL;
+#endif
             FunctionPassManager FPM;
 
             if (profile.pass1_ephemeral_str)
@@ -144,18 +155,4 @@ void mirage::registerAntiREAPasses(PassBuilder &PB)
              * Phase 0: no injected wipes exist yet — verifier is a no-op. */
         }
     );
-}
-
-/* ── LLVM plugin entry point ─────────────────────────────────────────────── */
-extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo
-llvmGetPassPluginInfo()
-{
-    return {
-        LLVM_PLUGIN_API_VERSION,
-        "AntiREA",
-        LLVM_VERSION_STRING,
-        [](PassBuilder &PB) {
-            mirage::registerAntiREAPasses(PB);
-        }
-    };
 }
